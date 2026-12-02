@@ -1,5 +1,5 @@
 """
-YT Clip Studio — главный модуль веб-приложения на FastAPI.
+YT Clip Studio — main FastAPI web application server.
 """
 
 from __future__ import annotations
@@ -94,7 +94,7 @@ app = FastAPI(title="YT Clip Studio", version="1.0.0", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
-# ---------------- Pydantic-схемы запросов ----------------
+# ---------------- Pydantic Request Schemas ----------------
 
 class AnalyzeRequest(BaseModel):
     url: str
@@ -143,7 +143,7 @@ class OpenFolderRequest(BaseModel):
     folder_path: str | None = None
 
 
-# ---------------- Маршруты API ----------------
+# ---------------- API Routes ----------------
 
 @app.get("/")
 def serve_index() -> FileResponse:
@@ -175,7 +175,7 @@ def update_settings(req: SettingsUpdateRequest) -> dict[str, Any]:
             organize_by_folders=req.organize_by_folders,
         )
     except OSError as exc:
-        raise HTTPException(status_code=400, detail=f"Не удалось создать или открыть папку: {exc}") from exc
+        raise HTTPException(status_code=400, detail=f"Failed to create or open folder: {exc}") from exc
 
     if req.max_workers is not None:
         download_manager.reconfigure_workers(updated["max_workers"])
@@ -196,10 +196,10 @@ def api_update_ytdlp() -> dict[str, Any]:
     try:
         return update_ytdlp_package()
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Не удалось обновить yt-dlp: {exc}") from exc
+        raise HTTPException(status_code=500, detail=f"Failed to update yt-dlp: {exc}") from exc
 
 
-# ---------------- Маршруты каналов и плейлистов ----------------
+# ---------------- Channels & Playlists Routes ----------------
 
 @app.get("/api/channels")
 def list_channels() -> dict[str, Any]:
@@ -289,7 +289,7 @@ def browse_folder() -> dict[str, str]:
         root.withdraw()
         root.attributes("-topmost", True)
         current_dir = config_store.get_all().get("download_dir", "")
-        selected = filedialog.askdirectory(initialdir=current_dir or None, title="Выберите папку для сохранения")
+        selected = filedialog.askdirectory(initialdir=current_dir or None, title="Select download folder")
         root.destroy()
         return selected or ""
 
@@ -298,7 +298,7 @@ def browse_folder() -> dict[str, str]:
     except Exception as exc:
         raise HTTPException(
             status_code=500,
-            detail=f"Системный диалог выбора папки недоступен ({exc}). Введите путь вручную.",
+            detail=f"Native folder picker unavailable ({exc}). Enter path manually.",
         ) from exc
 
     if chosen:
@@ -312,7 +312,7 @@ def open_folder(req: OpenFolderRequest) -> dict[str, bool]:
     target_dir = Path(req.folder_path) if req.folder_path else (target_file.parent if target_file else None)
 
     if not target_dir or not target_dir.exists():
-        raise HTTPException(status_code=404, detail="Указанная папка не существует.")
+        raise HTTPException(status_code=404, detail="Specified folder does not exist.")
 
     try:
         if os.name == "nt":
@@ -328,7 +328,7 @@ def open_folder(req: OpenFolderRequest) -> dict[str, bool]:
         else:
             subprocess.Popen(["xdg-open", str(target_dir)])
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Не удалось открыть проводник: {exc}") from exc
+        raise HTTPException(status_code=500, detail=f"Failed to open file explorer: {exc}") from exc
 
     return {"ok": True}
 
@@ -370,7 +370,7 @@ def get_queue() -> dict[str, Any]:
 @app.post("/api/queue/enqueue")
 def enqueue(req: EnqueueRequest) -> dict[str, Any]:
     if not req.items:
-        raise HTTPException(status_code=400, detail="Список задач пуст.")
+        raise HTTPException(status_code=400, detail="Task list is empty.")
 
     prepared: list[dict[str, Any]] = []
     for item in req.items:
@@ -385,12 +385,12 @@ def enqueue(req: EnqueueRequest) -> dict[str, Any]:
             if end_s <= start_s:
                 raise HTTPException(
                     status_code=400,
-                    detail="Конечный таймкод фрагмента должен быть больше начального.",
+                    detail="End timecode must be greater than start timecode.",
                 )
             if data["total_duration"] > 0 and start_s >= data["total_duration"]:
                 raise HTTPException(
                     status_code=400,
-                    detail="Начальный таймкод выходит за пределы длительности видео.",
+                    detail="Start timecode exceeds video duration.",
                 )
             data["start_sec"] = start_s
             data["end_sec"] = end_s
@@ -408,7 +408,7 @@ def enqueue(req: EnqueueRequest) -> dict[str, Any]:
 def cancel_task(task_id: str) -> dict[str, Any]:
     ok = download_manager.cancel_task(task_id)
     if not ok:
-        raise HTTPException(status_code=400, detail="Задачу невозможно отменить (уже завершена или не найдена).")
+        raise HTTPException(status_code=400, detail="Task cannot be cancelled (already finished or not found).")
     return {"ok": True}
 
 
@@ -416,7 +416,7 @@ def cancel_task(task_id: str) -> dict[str, Any]:
 def delete_task(task_id: str) -> dict[str, Any]:
     ok = download_manager.remove_task(task_id)
     if not ok:
-        raise HTTPException(status_code=400, detail="Нельзя удалить активную задачу — сначала отмените ее.")
+        raise HTTPException(status_code=400, detail="Cannot delete an active task — cancel it first.")
     return {"ok": True}
 
 
@@ -445,5 +445,5 @@ if __name__ == "__main__":
     url = f"http://{host}:{port}"
 
     threading.Timer(1.0, lambda: webbrowser.open(url)).start()
-    print(f"YT Clip Studio запущен: {url}")
+    print(f"YT Clip Studio running at: {url}")
     uvicorn.run(app, host=host, port=port, log_level="warning")

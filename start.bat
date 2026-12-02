@@ -1,35 +1,35 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-title YT Clip Studio — Установка и запуск
+title YT Clip Studio — Setup & Launch
 
 echo ==========================================
 echo      YT Clip Studio (Desktop Setup)
 echo ==========================================
 
-:: Проверка настоящего Python 3.10+ (отсеиваем пустышку Windows Store)
+:: Check for real Python 3.10+ (ignore Windows Store placeholder stub)
 python -c "import sys; sys.exit(0 if sys.version_info >= (3,10) else 1)" >nul 2>nul
 if errorlevel 1 (
-    echo [!] Python 3.10+ не найден. Пробуем установить автоматически через winget...
+    echo [!] Python 3.10+ not found. Attempting automatic install via winget...
     where winget >nul 2>nul
     if errorlevel 1 (
-        echo [Ошибка] Установите Python 3.14 вручную с https://www.python.org/downloads/
-        echo При установке поставьте галочку "Add python.exe to PATH".
+        echo [Error] Install Python 3.14 manually from https://www.python.org/downloads/
+        echo Make sure to check "Add python.exe to PATH" during installation.
         pause
         exit /b 1
     )
     winget install --id Python.Python.3.14 -e --scope user --accept-package-agreements --accept-source-agreements
     echo.
-    echo [Готово] Если Python только что установился — просто запустите start.bat еще раз.
+    echo [Done] If Python was just installed, run start.bat once more.
     pause
     exit /b 0
 )
 
 if not exist ".venv\Scripts\python.exe" (
-    echo [1/4] Создание виртуального окружения .venv...
+    echo [1/4] Creating virtual environment .venv...
     python -m venv .venv
     if errorlevel 1 (
-        echo [Ошибка] Не удалось создать .venv.
+        echo [Error] Failed to create .venv.
         pause
         exit /b 1
     )
@@ -39,30 +39,30 @@ call ".venv\Scripts\activate.bat"
 
 python -c "import fastapi, uvicorn, yt_dlp, webview, static_ffmpeg" >nul 2>nul
 if errorlevel 1 (
-    echo [2/4] Установка библиотек ^(FastAPI, yt-dlp, Deno, pywebview, static-ffmpeg^)...
+    echo [2/4] Installing dependencies ^(FastAPI, yt-dlp, Deno, pywebview, static-ffmpeg^)...
     python -m pip install --upgrade pip
     pip install -r requirements.txt
     if errorlevel 1 goto install_err
 ) else (
-    echo [2/4] Все библиотеки установлены.
+    echo [2/4] All dependencies are already installed.
 )
 
-:: Если FFmpeg нет в PATH — автоматически скачиваем готовые ffmpeg.exe и ffprobe.exe
+:: Download built-in FFmpeg/FFprobe if not present in system PATH
 where ffmpeg >nul 2>nul
 if errorlevel 1 (
-    echo [3/4] Проверка/загрузка встроенного FFmpeg...
+    echo [3/4] Checking/downloading built-in FFmpeg...
     python -c "import static_ffmpeg; static_ffmpeg.add_paths(weak=True)"
 ) else (
-    echo [3/4] FFmpeg найден в системе.
+    echo [3/4] FFmpeg found in system PATH.
 )
 
-echo [4/4] Запуск приложения...
+echo [4/4] Launching YT Clip Studio...
 python desktop.py --create-shortcut
 
 start "" ".venv\Scripts\pythonw.exe" "%~dp0desktop.py"
 exit /b 0
 
 :install_err
-echo [Ошибка] Не удалось установить зависимости.
+echo [Error] Failed to install dependencies.
 pause
 exit /b 1

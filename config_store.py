@@ -1,5 +1,5 @@
 """
-Модуль управления конфигурацией приложения (config.json).
+Application configuration manager (config.json).
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ VALID_THEMES = ("steel", "warm", "light")
 
 
 def get_default_download_dir() -> str:
-    """Папка загрузок по умолчанию внутри самой папки программы."""
+    """Default download folder inside the application directory."""
     default_dir = BASE_DIR / "downloads"
     default_dir.mkdir(parents=True, exist_ok=True)
     return str(default_dir)
@@ -28,14 +28,14 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "ffmpeg_dir": "",
     "max_workers": 2,
     "last_avg_speed_mbps": 8.0,
-    "language": "ru",
+    "language": "en",
     "theme": "steel",
     "organize_by_folders": True,
 }
 
 
 class ConfigStore:
-    """Потокобезопасное хранилище настроек приложения."""
+    """Thread-safe application settings store."""
 
     def __init__(self, path: Path = CONFIG_PATH) -> None:
         self._path = path
@@ -63,7 +63,7 @@ class ConfigStore:
             data["last_avg_speed_mbps"] = max(0.5, min(500.0, speed))
 
             if data.get("language") not in VALID_LANGUAGES:
-                data["language"] = "ru"
+                data["language"] = "en"
             if data.get("theme") not in VALID_THEMES:
                 data["theme"] = "steel"
 

@@ -1,9 +1,9 @@
 """
-Запуск YT Clip Studio в виде полноценного настольного окна Windows (pywebview):
-- Подавляет всплывающие окна консоли для всех дочерних процессов (ffmpeg, ffprobe, deno, yt-dlp);
-- Отделяет окно от иконки Python на Панели задач (собственный AppUserModelID + WM_SETICON);
-- Корректно работает при запуске через pythonw.exe (без черного окна консоли);
-- При закрытии окна крестиком автоматически отменяет активные процессы и выключает сервер.
+Native Windows desktop launcher for YT Clip Studio (pywebview):
+- Suppresses console popups for all child processes (ffmpeg, ffprobe, deno, yt-dlp);
+- Separates taskbar identity from pythonw.exe (AppUserModelID + WM_SETICON);
+- Works cleanly under pythonw.exe without a console window;
+- Automatically cancels active downloads and shuts down the server on window close.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ BASE_DIR = Path(__file__).resolve().parent
 ICON_PATH = BASE_DIR / "app_icon.ico"
 ERROR_LOG_PATH = BASE_DIR / "desktop_error.log"
 
-# Заглушка стандартных потоков при запуске через pythonw.exe
+# Redirect null std streams when launched via pythonw.exe
 if sys.stdin is None:
     sys.stdin = open(os.devnull, "r", encoding="utf-8")
 if sys.stdout is None:
@@ -33,7 +33,7 @@ if sys.stdout is None:
 if sys.stderr is None:
     sys.stderr = open(os.devnull, "w", encoding="utf-8")
 
-# Запрещаем любым дочерним процессам (ffmpeg, ffprobe, deno, yt-dlp) открывать черные окна консоли
+# Prevent child processes (ffmpeg, ffprobe, deno, yt-dlp) from spawning console windows
 if os.name == "nt":
     _orig_popen_init = subprocess.Popen.__init__
 
@@ -56,7 +56,7 @@ from app import app, download_manager  # noqa: E402
 
 
 def _set_windows_app_id() -> None:
-    """Отделяет приложение от общей группы pythonw.exe на Панели задач Windows."""
+    """Assigns a dedicated Windows AppUserModelID so the app is not grouped under pythonw.exe."""
     if os.name != "nt":
         return
     try:
@@ -66,7 +66,7 @@ def _set_windows_app_id() -> None:
 
 
 def _apply_window_icon(icon_path: Path) -> None:
-    """Устанавливает .ico иконку для заголовка окна, Alt+Tab и Панели задач."""
+    """Applies the .ico icon to the window titlebar, Alt+Tab, and Windows Taskbar."""
     if os.name != "nt" or not icon_path.exists():
         return
     try:
@@ -108,7 +108,7 @@ def _apply_window_icon(icon_path: Path) -> None:
 
 
 def generate_app_icon(target_path: Path = ICON_PATH) -> Path:
-    """Генерирует фирменную PNG-в-ICO иконку 64x64 с кнопкой Play без сторонних библиотек."""
+    """Generates a 64x64 PNG-in-ICO application icon with a Play symbol without extra dependencies."""
     size = 64
     radius = 14
     rows = bytearray()
@@ -158,7 +158,7 @@ def _ps_escape(value: Path | str) -> str:
 
 
 def create_desktop_shortcut() -> Path | None:
-    """Создает ярлык «YT Clip Studio» на Рабочем столе Windows."""
+    """Creates a 'YT Clip Studio' shortcut on the Windows Desktop."""
     if os.name != "nt":
         return None
 
@@ -226,7 +226,7 @@ def _show_error_box(message: str) -> None:
     except OSError:
         pass
     if os.name == "nt":
-        ctypes.windll.user32.MessageBoxW(0, message, "YT Clip Studio — Ошибка запуска", 0x10)
+        ctypes.windll.user32.MessageBoxW(0, message, "YT Clip Studio — Launch Error", 0x10)
     else:
         print(message, file=sys.stderr)
 
@@ -235,7 +235,7 @@ def main() -> None:
     if "--create-shortcut" in sys.argv:
         shortcut = create_desktop_shortcut()
         if shortcut:
-            print(f"Ярлык создан: {shortcut}")
+            print(f"Shortcut created: {shortcut}")
         return
 
     _set_windows_app_id()
@@ -271,16 +271,16 @@ def main() -> None:
     server_thread.start()
 
     if not _wait_server_ready(host, port):
-        details = server_errors[-1] if server_errors else "Сервер не ответил вовремя."
-        _show_error_box(f"Не удалось запустить локальный сервер FastAPI:\n\n{details}")
+        details = server_errors[-1] if server_errors else "Server did not respond in time."
+        _show_error_box(f"Failed to start local FastAPI server:\n\n{details}")
         os._exit(1)
 
     try:
         import webview  # type: ignore[import-not-found]
     except Exception as exc:
         _show_error_box(
-            f"Не удалось загрузить модуль окна pywebview ({exc}).\n"
-            "Запустите start.bat, чтобы доустановить зависимости."
+            f"Failed to load pywebview ({exc}).\n"
+            "Run start.bat to install missing dependencies."
         )
         server.should_exit = True
         os._exit(1)
@@ -299,7 +299,7 @@ def main() -> None:
         ).start()
         webview.start()
     except Exception:
-        _show_error_box(f"Ошибка окна приложения:\n\n{traceback.format_exc()}")
+        _show_error_box(f"Application window error:\n\n{traceback.format_exc()}")
     finally:
         try:
             for task in download_manager.get_snapshot().get("tasks", []):
@@ -316,5 +316,5 @@ if __name__ == "__main__":
     try:
         main()
     except Exception:
-        _show_error_box(f"Критическая ошибка запуска:\n\n{traceback.format_exc()}")
+        _show_error_box(f"Critical startup error:\n\n{traceback.format_exc()}")
         os._exit(1)

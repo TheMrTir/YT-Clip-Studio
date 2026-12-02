@@ -1,5 +1,5 @@
 /**
- * Клиентская логика YT Clip Studio.
+ * Client-side logic for YT Clip Studio.
  */
 
 const I18N = {
@@ -407,7 +407,7 @@ const state = {
   accurateCut: false,
   clips: [],
   queueSnapshot: null,
-  lang: "ru",
+  lang: "en",
   theme: "steel",
 
   playerMode: "yt",
@@ -433,7 +433,7 @@ const state = {
 };
 
 const $ = (id) => document.getElementById(id);
-const tr = () => I18N[state.lang] || I18N.ru;
+const tr = () => I18N[state.lang] || I18N.en;
 
 function translateQualityLabel(opt) {
   if (!opt) return "";
@@ -453,7 +453,7 @@ function updateClipNamePlaceholder() {
 }
 
 function applyLanguage(lang) {
-  const valid = ["ru", "en", "pl"].includes(lang) ? lang : "ru";
+  const valid = ["ru", "en", "pl"].includes(lang) ? lang : "en";
   state.lang = valid;
   document.documentElement.lang = valid;
   const t = tr();
@@ -513,7 +513,7 @@ function updateSearchPlaceholder() {
     state.channelTab === "playlists" ? t.playlistUrlPlaceholder : t.searchPlaceholder;
 }
 
-// ---------------- Утилиты времени и форматирования ----------------
+// ---------------- Time & formatting utilities ----------------
 
 function formatTimecode(seconds) {
   const sTotal = Math.max(0, Math.floor(Number(seconds) || 0));
@@ -592,7 +592,7 @@ async function apiFetch(url, options = {}) {
   return data;
 }
 
-// ---------------- Каналы и плейлисты ----------------
+// ---------------- Channels & playlists ----------------
 
 async function loadChannels() {
   try {
@@ -933,7 +933,7 @@ function createLoadMoreRow(onClick) {
   return wrap;
 }
 
-// ---------------- Настройки, модалка, обновление yt-dlp ----------------
+// ---------------- Settings, modal, yt-dlp updater ----------------
 
 function renderFfmpegBadge() {
   if (!state.ffmpegStatus) return;
@@ -967,13 +967,13 @@ async function loadSettings() {
     $("downloadDirInput").value = data.config.download_dir || "";
     $("ffmpegDirInput").value = data.config.ffmpeg_dir || "";
     $("maxWorkersSelect").value = String(data.config.max_workers || 2);
-    $("languageSelect").value = data.config.language || "ru";
+    $("languageSelect").value = data.config.language || "en";
     $("themeSelect").value = data.config.theme || "steel";
     $("organizeFoldersCheck").checked = data.config.organize_by_folders !== false;
     $("ytdlpVersionLabel").textContent = state.ytdlpVersion || "—";
 
     applyTheme(data.config.theme || "steel");
-    applyLanguage(data.config.language || "ru");
+    applyLanguage(data.config.language || "en");
   } catch (err) {
     showNotice(err.message, "error");
   }
@@ -1006,7 +1006,7 @@ function closeSettingsModal(revert = true) {
   $("settingsModal").classList.add("hidden");
   if (revert && state.settings) {
     applyTheme(state.settings.theme || "steel");
-    applyLanguage(state.settings.language || "ru");
+    applyLanguage(state.settings.language || "en");
     $("organizeFoldersCheck").checked = state.settings.organize_by_folders !== false;
     updateClipNamePlaceholder();
   }
@@ -1057,7 +1057,7 @@ async function handleUpdateYtdlp() {
   }
 }
 
-// ---------------- Плеер предпросмотра ----------------
+// ---------------- Preview player ----------------
 
 function ensureYouTubeApiScript() {
   if (window.YT && window.YT.Player) {
@@ -1228,7 +1228,7 @@ setInterval(() => {
   }
 }, 150);
 
-// ---------------- Анализ видео и прогноз ----------------
+// ---------------- Video analysis & estimation ----------------
 
 function getSelectedQualityOption() {
   if (!state.videoInfo) return null;
@@ -1373,7 +1373,7 @@ async function analyzeUrl() {
   }
 }
 
-// ---------------- Менеджер фрагментов ----------------
+// ---------------- Clip manager ----------------
 
 function addClipToList() {
   if (!state.videoInfo) return;
@@ -1513,7 +1513,7 @@ function renderClipsList() {
       : t.clipsSubNone;
 }
 
-// ---------------- Очередь загрузок и WebSocket ----------------
+// ---------------- Download queue & WebSocket ----------------
 
 async function enqueueClips(clipsArray) {
   if (!clipsArray.length) return;

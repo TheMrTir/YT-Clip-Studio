@@ -1,4 +1,4 @@
-/* Палитра 1: Холодная сталь (по умолчанию) */
+/* Theme 1: Cold Steel (default) */
 :root,
 [data-theme="steel"] {
   --bg-body: #1a1d21;
@@ -58,7 +58,7 @@
   --scroll-thumb-hover: #4b5463;
 }
 
-/* Палитра 2: Тёплый графит */
+/* Theme 2: Warm Umber */
 [data-theme="warm"] {
   --bg-body: #241f14;
   --bg-bar: #332b1e;
@@ -117,7 +117,7 @@
   --scroll-thumb-hover: #5a4d38;
 }
 
-/* Палитра 3: Светлая тема */
+/* Theme 3: Light */
 [data-theme="light"] {
   --bg-body: #eef0f3;
   --bg-bar: #dfe3ea;
@@ -205,7 +205,7 @@ body {
   display: none !important;
 }
 
-/* 1. Верхняя шапка */
+/* 1. Top bar */
 .topbar {
   height: 44px;
   flex-shrink: 0;
@@ -333,7 +333,7 @@ select:focus {
   font-size: 12.5px;
 }
 
-/* Кнопки */
+/* Buttons */
 .btn {
   border: 1px solid var(--line-soft);
   border-radius: 2px;
@@ -378,7 +378,7 @@ select:focus {
 .btn-xs { padding: 3px 7px; font-size: 11.5px; }
 .btn-lg { padding: 8px 12px; font-size: 13px; }
 
-/* 2. Полоса ссылки */
+/* 2. URL bar */
 .url-bar {
   height: 36px;
   flex-shrink: 0;
@@ -449,7 +449,7 @@ select:focus {
 .notice.warn  { background: var(--notice-warn-bg); color: var(--notice-warn-text); }
 .notice.info  { background: var(--notice-info-bg); color: var(--text-main); }
 
-/* 3. Двухколоночная рабочая зона */
+/* 3. Two-column workspace */
 .workspace {
   flex: 1;
   min-height: 0;
@@ -457,7 +457,7 @@ select:focus {
   grid-template-columns: 56% 44%;
 }
 
-/* Левая колонка */
+/* Left pane */
 .left-pane {
   border-right: 1px solid var(--line-hard);
   display: flex;
@@ -484,7 +484,7 @@ select:focus {
   border: 0;
 }
 
-/* Браузер каналов и плейлистов внутри области предпросмотра */
+/* Channel and playlist browser inside preview area */
 .channel-hub {
   position: absolute;
   inset: 0;
@@ -590,7 +590,7 @@ select:focus {
   font-size: 12px;
 }
 
-/* Сетка сохраненных каналов */
+/* Saved channels grid */
 .channels-grid {
   flex: 1;
   overflow-y: auto;
@@ -660,7 +660,7 @@ select:focus {
   font-size: 12.5px;
 }
 
-/* Список видео и плейлистов внутри канала */
+/* Channel videos and playlists list */
 .hub-items-list {
   flex: 1;
   overflow-y: auto;
@@ -718,7 +718,7 @@ select:focus {
   text-align: center;
 }
 
-/* Полоса под плеером */
+/* Telemetry strip under player */
 .player-strip {
   flex-shrink: 0;
   background: var(--bg-bar-alt);
@@ -782,7 +782,7 @@ select:focus {
   border: 1px solid var(--badge-border);
 }
 
-/* Конструктор фрагмента */
+/* Clip builder */
 .builder {
   padding: 12px 14px 16px;
   display: flex;
@@ -853,7 +853,7 @@ select:focus {
   gap: 10px;
 }
 
-/* Правая колонка */
+/* Right pane */
 .right-pane {
   display: grid;
   grid-template-rows: 1fr 1fr;
@@ -928,7 +928,7 @@ select:focus {
   font-size: 12px;
 }
 
-/* Строки списка */
+/* List rows */
 .flat-row {
   padding: 9px 12px;
   border-bottom: 1px solid var(--line-soft);
@@ -978,7 +978,7 @@ select:focus {
   color: var(--text-muted);
 }
 
-/* Прогресс-бар */
+/* Progress bar */
 .overall-strip {
   flex-shrink: 0;
   padding: 7px 12px;
@@ -1037,7 +1037,7 @@ select:focus {
   color: var(--err);
 }
 
-/* Модальное окно настроек с вкладками */
+/* Tabbed settings modal */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1174,7 +1174,7 @@ select:focus {
   gap: 8px;
 }
 
-/* Прокрутка */
+/* Scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;

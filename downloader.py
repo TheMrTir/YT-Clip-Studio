@@ -1,10 +1,10 @@
 """
-Ядро работы с видео:
-- Анализ ссылки YouTube (yt-dlp extract_info без скачивания) и сбор списка качеств;
-- Автопоиск ffmpeg / ffprobe (настройки -> PATH -> встроенный static-ffmpeg);
-- Обновление yt-dlp прямо из интерфейса;
-- Сортировка загрузок по подпапкам Канал / Видео;
-- Параллельная очередь загрузок (ThreadPoolExecutor) + синхронизированная нарезка.
+Core media engine:
+- YouTube URL inspection via yt-dlp without downloading;
+- FFmpeg / FFprobe discovery (Settings -> PATH -> built-in static-ffmpeg);
+- In-app yt-dlp updater;
+- Optional subfolder sorting (Channel / Video);
+- Parallel ThreadPoolExecutor download queue + keyframe-synced fast cutting.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ NO_WINDOW_FLAG = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
 
 
 def _get_cli_python() -> str:
-    """Возвращает путь к консольному python.exe (даже если программа запущена из pythonw.exe)."""
+    """Returns path to console python.exe (even when launched from pythonw.exe)."""
     exe = Path(sys.executable)
     if os.name == "nt" and exe.name.lower() == "pythonw.exe":
         py = exe.with_name("python.exe")
@@ -49,7 +49,7 @@ def _get_cli_python() -> str:
 
 
 def get_ytdlp_version() -> str:
-    """Возвращает актуальную версию yt-dlp, установленную на диске."""
+    """Returns the currently installed yt-dlp version from disk."""
     try:
         res = subprocess.run(
             [_get_cli_python(), "-c", "import yt_dlp; print(yt_dlp.version.__version__)"],
@@ -69,7 +69,7 @@ def get_ytdlp_version() -> str:
 
 
 def update_ytdlp_package() -> dict[str, Any]:
-    """Обновляет yt-dlp[default,deno] через pip без открытия консоли."""
+    """Updates yt-dlp[default,deno] via pip without popping up a console window."""
     old_ver = get_ytdlp_version()
     res = subprocess.run(
         [_get_cli_python(), "-m", "pip", "install", "-U", "yt-dlp[default,deno]"],
@@ -96,7 +96,7 @@ def update_ytdlp_package() -> dict[str, Any]:
 
 
 def sanitize_filename(name: str, fallback: str = "youtube_clip", max_len: int = 110) -> str:
-    """Очищает имя файла/папки от запрещенных символов."""
+    """Sanitizes a file or folder name by removing invalid path characters."""
     cleaned = INVALID_FILENAME_RE.sub("_", name or "").strip(" .")
     cleaned = re.sub(r"\s+", " ", cleaned)
     if not cleaned:
@@ -107,12 +107,12 @@ def sanitize_filename(name: str, fallback: str = "youtube_clip", max_len: int = 
 def parse_timecode(value: str | float | int) -> float:
     if isinstance(value, (int, float)):
         if value < 0:
-            raise ValueError("Таймкод не может быть отрицательным.")
+            raise ValueError("Timecode cannot be negative.")
         return float(value)
 
     text = str(value).strip()
     if not text:
-        raise ValueError("Пустой таймкод.")
+        raise ValueError("Timecode is empty.")
 
     parts = text.split(":")
     try:
@@ -128,10 +128,10 @@ def parse_timecode(value: str | float | int) -> float:
         else:
             raise ValueError
     except ValueError as exc:
-        raise ValueError(f"Некорректный формат времени '{text}'. Используйте MM:SS или HH:MM:SS.") from exc
+        raise ValueError(f"Invalid time format '{text}'. Use MM:SS or HH:MM:SS.") from exc
 
     if sec < 0:
-        raise ValueError("Таймкод не может быть отрицательным.")
+        raise ValueError("Timecode cannot be negative.")
     return sec
 
 
@@ -145,10 +145,10 @@ def format_timecode(seconds: float) -> str:
 
 def resolve_ffmpeg_binaries(ffmpeg_dir: str = "") -> dict[str, Any]:
     """
-    Ищет ffmpeg и ffprobe:
-    1) В папке, указанной в настройках (напр. Shutter Encoder);
-    2) В системном PATH;
-    3) Через встроенный пакет static-ffmpeg (скачивается автоматически при отсутствии).
+    Resolves ffmpeg and ffprobe executables:
+    1) User-configured folder (e.g. Shutter Encoder);
+    2) System PATH;
+    3) Built-in static-ffmpeg package (auto-fetched if missing).
     """
     ffmpeg_exe = None
     ffprobe_exe = None
@@ -244,7 +244,7 @@ def _pick_video_format(
 def analyze_youtube_url(url: str, ffmpeg_dir: str = "") -> dict[str, Any]:
     clean_url = url.strip()
     if not clean_url:
-        raise ValueError("Введите ссылку на видео YouTube.")
+        raise ValueError("Enter a YouTube video URL.")
 
     ffmpeg_info = resolve_ffmpeg_binaries(ffmpeg_dir)
     ydl_opts: dict[str, Any] = {
@@ -260,12 +260,12 @@ def analyze_youtube_url(url: str, ffmpeg_dir: str = "") -> dict[str, Any]:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(clean_url, download=False)
     except yt_dlp.utils.DownloadError as exc:
-        raise ValueError(f"Не удалось получить данные видео: {exc}") from exc
+        raise ValueError(f"Failed to fetch video info: {exc}") from exc
     except Exception as exc:
-        raise ValueError(f"Ошибка анализа ссылки: {exc}") from exc
+        raise ValueError(f"URL analysis failed: {exc}") from exc
 
     if not info:
-        raise ValueError("YouTube не вернул информацию по этой ссылке.")
+        raise ValueError("YouTube returned no information for this URL.")
 
     if "entries" in info and info["entries"]:
         info = info["entries"][0]
@@ -286,7 +286,7 @@ def analyze_youtube_url(url: str, ffmpeg_dir: str = "") -> dict[str, Any]:
         ("1080p", "1080p Full HD", 1080, None, 35),
         ("720p", "720p HD", 720, None, None),
         ("480p", "480p SD", 480, None, None),
-        ("360p", "360p (легкое)", 360, None, None),
+        ("360p", "360p (light)", 360, None, None),
     ]
 
     quality_options: list[dict[str, Any]] = []
@@ -331,7 +331,7 @@ def analyze_youtube_url(url: str, ffmpeg_dir: str = "") -> dict[str, Any]:
         quality_options.append(
             {
                 "id": "1080p",
-                "label": "Лучшее доступное (MP4)",
+                "label": "Best available (MP4)",
                 "height": max_avail_height or 1080,
                 "fps": 30,
                 "total_bytes": 0,
@@ -343,7 +343,7 @@ def analyze_youtube_url(url: str, ffmpeg_dir: str = "") -> dict[str, Any]:
     quality_options.append(
         {
             "id": "audio_mp3",
-            "label": "Только аудио (MP3 192 kbps)",
+            "label": "Audio only (MP3 192 kbps)",
             "height": 0,
             "fps": 0,
             "total_bytes": 0,
@@ -354,7 +354,7 @@ def analyze_youtube_url(url: str, ffmpeg_dir: str = "") -> dict[str, Any]:
     quality_options.append(
         {
             "id": "audio_m4a",
-            "label": "Только аудио (M4A оригинал)",
+            "label": "Audio only (M4A original)",
             "height": 0,
             "fps": 0,
             "total_bytes": audio_bytes,
@@ -388,11 +388,11 @@ def get_direct_stream_url(url: str) -> dict[str, str]:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(url.strip(), download=False)
     except Exception as exc:
-        raise ValueError(f"Не удалось получить прямой поток для предпросмотра: {exc}") from exc
+        raise ValueError(f"Failed to get direct preview stream: {exc}") from exc
 
     stream_url = info.get("url")
     if not stream_url:
-        raise ValueError("Для этого видео не найден прямой прогрессивный поток для браузера.")
+        raise ValueError("No browser-playable progressive stream found for this video.")
 
     return {
         "stream_url": stream_url,
@@ -939,9 +939,9 @@ class DownloadManager:
 
         rc, tail = self._spawn_and_stream(task.id, cmd, on_line)
         if task.id in self._cancelled_ids:
-            return False, last_bytes, "Отменено"
+            return False, last_bytes, "Cancelled"
         if rc != 0:
-            err = next((l for l in reversed(tail) if "error" in l.lower() or "http" in l.lower()), tail[-1] if tail else f"FFmpeg код {rc}")
+            err = next((l for l in reversed(tail) if "error" in l.lower() or "http" in l.lower()), tail[-1] if tail else f"FFmpeg exit code {rc}")
             return False, last_bytes, err
         return True, max(last_bytes, task.downloaded_bytes - base_bytes), ""
 
@@ -969,7 +969,7 @@ class DownloadManager:
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 info = ydl.extract_info(task.url, download=False)
         except Exception as exc:
-            return False, False, f"Ошибка получения потоков: {exc}"
+            return False, False, f"Failed to resolve streams: {exc}"
 
         req_fmts = info.get("requested_formats") or []
         if len(req_fmts) != 2:
@@ -1023,7 +1023,7 @@ class DownloadManager:
 
             with self._lock:
                 if task.id in self._cancelled_ids:
-                    return False, False, "Отменено"
+                    return False, False, "Cancelled"
                 task.status = "processing"
                 task.progress = 96.0
                 task.speed_mbps = 0.0
@@ -1054,9 +1054,9 @@ class DownloadManager:
             ]
             rc, tail = self._spawn_and_stream(task.id, cmd_merge, lambda _: None)
             if task.id in self._cancelled_ids:
-                return False, False, "Отменено"
+                return False, False, "Cancelled"
             if rc != 0:
-                err_txt = tail[-1] if tail else f"Ошибка склейки FFmpeg (код {rc})"
+                err_txt = tail[-1] if tail else f"FFmpeg muxing error (code {rc})"
                 return False, False, err_txt
 
             return True, False, ""
@@ -1081,7 +1081,7 @@ class DownloadManager:
             with self._lock:
                 task.status = "error"
                 task.error_message = (
-                    "FFmpeg не найден. Установите FFmpeg в PATH или укажите путь к папке с ffmpeg.exe в настройках."
+                    "FFmpeg not found. Install FFmpeg to PATH or set the ffmpeg.exe folder in Settings."
                 )
             self._emit_state(force=True)
             return
@@ -1244,9 +1244,9 @@ class DownloadManager:
                     self._cleanup_partial_files(task.output_path, task_id)
                     return
                 if rc != 0:
-                    err_text = recent_errors[-1] if recent_errors else f"Процесс завершился с кодом {rc}."
+                    err_text = recent_errors[-1] if recent_errors else f"Process exited with code {rc}."
                     if "429" in err_text:
-                        err_text = "YouTube временно ограничил запросы (HTTP 429). Уменьшите число потоков до 1–2."
+                        err_text = "YouTube temporarily rate-limited requests (HTTP 429). Reduce max threads to 1-2."
                     raise RuntimeError(err_text)
 
             actual_size = out_path.stat().st_size if out_path.exists() else task.downloaded_bytes

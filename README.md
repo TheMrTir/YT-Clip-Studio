@@ -1,49 +1,49 @@
 # YT Clip Studio
 
-Настольное приложение для видеомонтажёров на **Python (FastAPI + pywebview)** и чистом **HTML/CSS/JavaScript**, предназначенное для удобного просмотра YouTube-каналов, предпросмотра видео и быстрой нарезки таймкод-фрагментов.
+A lightweight desktop application for video editors built with **Python (FastAPI + pywebview)** and vanilla **HTML/CSS/JavaScript**. Designed for browsing YouTube channels, previewing videos, and downloading full videos or timecode-trimmed clips without opening a browser.
 
-## Возможности
+## Features
 
-- **Нативное окно Windows (`pywebview`):** работает как отдельная программа без лишних окон консоли, с автоматическим завершением локального сервера при закрытии, собственной иконкой и ярлыком на Рабочий стол.
-- **Менеджер каналов и плейлистов (`yt-dlp` без API-ключей):**
-  - сохранение любимых YouTube-каналов (по `@handle`, ссылке на канал или ссылке на любое его видео);
-  - просмотр вкладок **Видео**, **Шортсы**, **Трансляции**, **Плейлисты** с постраничной подгрузкой;
-  - быстрый поиск любого видео по всему каналу и просмотр видео внутри отдельных плейлистов.
-- **Встроенный предпросмотр:** YouTube IFrame Player API + резервный прямой HTML5-поток (если встраивание запрещено автором), автопауза в конце выбранного фрагмента.
-- **Два режима нарезки:**
-  - **Быстрый режим (без перекодировки):** старт по ближайшему ключевому кадру с точной A/V-синхронизацией (`-copyts` + `ffprobe` + `-itsoffset`).
-  - **Точный режим (до секунды):** покадровая обрезка через FFmpeg (`--force-keyframes-at-cuts`).
-- **Честный прогноз и живая очередь:** оценка веса (по `filesize`/битрейту `VBR`) и времени до старта, параллельная очередь `ThreadPoolExecutor` (1–4 потока) с живыми прогресс-барами через **WebSocket**.
-- **Автосортировка по папкам:** раскладка скачанных файлов по структуре `downloads / Канал / Видео / Фрагмент.mp4`.
-- **Кастомизация:** 3 цветовые палитры (**Холодная сталь**, **Тёплый графит**, **Светлая тема**) и 3 языка (**Русский**, **English**, **Polski**), а также обновление `yt-dlp` прямо из настроек.
+- **Native Windows Desktop App (`pywebview`):** Runs in its own window with no console popups, cleanly shuts down the local server on exit, and creates a desktop shortcut with a custom icon.
+- **Channel & Playlist Browser (`yt-dlp`, no API key required):**
+  - Save your favorite YouTube channels (using `@handle`, channel URL, or any video URL from that channel).
+  - Browse **Videos**, **Shorts**, **Live**, and **Playlists** tabs with paginated loading.
+  - Search any video across an entire channel or open and filter videos inside a specific playlist.
+- **Built-in Preview Player:** YouTube IFrame Player API with automatic Direct Stream HTML5 `<video>` fallback (when embedding is disabled by the uploader) and auto-pause at the end of a selected clip.
+- **Two Cutting Modes:**
+  - **Fast Mode (no video re-encoding):** Starts at the nearest keyframe with exact audio/video synchronization (`-copyts` + `ffprobe` + `-itsoffset`).
+  - **Accurate Mode (frame-exact):** Re-encodes via FFmpeg (`--force-keyframes-at-cuts`) for exact second-level cuts.
+- **Size & Time Estimation + Live Queue:** Estimates file size from stream `filesize`/bitrate (`VBR`) and download time before starting; runs parallel downloads via `ThreadPoolExecutor` (1–4 threads) with real-time progress, speed, and ETA over **WebSocket**.
+- **Auto Folder Organization:** Automatically sorts downloads into `downloads / Channel / Video / Clip.mp4` (can be toggled in settings).
+- **Customization:** 3 color themes (**Cold Steel**, **Warm Umber**, **Light Theme**), 3 interface languages (**English**, **Russian**, **Polish**), and one-click `yt-dlp` updates from Settings.
 
-## Горячие клавиши в плеере
+## Player Hotkeys
 
-- `Пробел` — пауза / воспроизведение
-- `I` — установить начало фрагмента из текущей позиции плеера
-- `O` — установить конец фрагмента из текущей позиции плеера
-- `←` / `→` — перемотка на ±5 сек (`Shift + ←/→` на ±1 сек)
+- `Space` — Play / Pause
+- `I` — Set clip Start from current player position
+- `O` — Set clip End from current player position
+- `←` / `→` — Seek ±5 sec (`Shift + ←/→` for ±1 sec)
 
-## Быстрый запуск (Windows)
+## Quick Start (Windows)
 
-1. Скачайте репозиторий (или распакуйте `.zip` архив из раздела *Releases*).
-2. Запустите **`start.bat`**.
-3. Скрипт автоматически:
-   - проверит наличие Python 3.10+ (при необходимости установит через `winget`);
-   - создаст виртуальное окружение `.venv` и установит зависимости (`FastAPI`, `Uvicorn`, `yt-dlp`, `Deno`, `pywebview`);
-   - загрузит `ffmpeg.exe` и `ffprobe.exe` через `static-ffmpeg` (либо вы можете указать путь к уже установленному FFmpeg, например из Shutter Encoder, в настройках);
-   - создаст ярлык **YT Clip Studio** на Рабочем столе и запустит приложение.
+1. Clone the repository or download and extract the `.zip` archive.
+2. Run **`start.bat`**.
+3. The launcher script will automatically:
+   - verify Python 3.10+ (or install it via `winget` if missing);
+   - create a `.venv` virtual environment and install dependencies (`FastAPI`, `Uvicorn`, `yt-dlp`, `Deno`, `pywebview`);
+   - fetch `ffmpeg.exe` and `ffprobe.exe` via `static-ffmpeg` if FFmpeg is not already in `PATH` (or you can point to an existing FFmpeg folder, such as Shutter Encoder, in Settings);
+   - create a **YT Clip Studio** desktop shortcut and launch the app.
 
-## Структура проекта
+## Project Structure
 
-- `desktop.py` — запуск настольного окна `pywebview`, генерация `.ico` и ярлыка, подавление консольных окон подпроцессов.
-- `app.py` — веб-сервер FastAPI, REST API и WebSocket-хаб очереди.
-- `channels.py` — управление `channels.json`, загрузка лент каналов, плейлистов и поиск по каналу.
-- `downloader.py` — анализ форматов `yt-dlp`, менеджер параллельных загрузок `ThreadPoolExecutor`, синхронизированная нарезка `ffmpeg`/`ffprobe`.
-- `estimator.py` — расчёт ориентировочного веса и времени скачивания.
-- `config_store.py` — хранение настроек пользователя в `config.json`.
-- `static/` — клиентский интерфейс (`index.html`, `styles.css`, `app.js`).
+- `desktop.py` — Desktop window launcher (`pywebview`), `.ico` and shortcut generator, subprocess console suppression.
+- `app.py` — FastAPI server, REST API endpoints, and WebSocket progress hub.
+- `channels.py` — Channel subscriptions (`channels.json`), channel/playlist fetching, and channel search with caching.
+- `downloader.py` — `yt-dlp` format inspection, `ThreadPoolExecutor` download queue, and keyframe-synced `ffmpeg`/`ffprobe` cutting.
+- `estimator.py` — File size and download time estimation.
+- `config_store.py` — Thread-safe user settings storage (`config.json`).
+- `static/` — Frontend UI (`index.html`, `styles.css`, `app.js`).
 
-## Примечание
+## Disclaimer
 
-Проект создан в учебных и личных монтажных целях. Инструмент использует открытые библиотеки `yt-dlp` и `FFmpeg`; пользователь самостоятельно несёт ответственность за соблюдение авторских прав и правил платформ.
+This project is intended for personal editing workflows and educational use. It relies on open-source tools (`yt-dlp` and `FFmpeg`); users are responsible for complying with copyright laws and platform Terms of Service.
