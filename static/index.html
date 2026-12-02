@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="steel">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>YT Clip Studio</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Верхняя шапка -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+          <path d="M8 5v14l11-7z"/>
+        </svg>
+      </div>
+      <h1>YT Clip Studio</h1>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="ffmpegBadge" class="ffmpeg-status" type="button">
+        <span id="ffmpegIcon" class="ffmpeg-icon"></span>
+        <span id="ffmpegBadgeText">FFmpeg</span>
+      </button>
+      <button id="toggleSettingsBtn" class="icon-btn" type="button">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+          <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.1 7.1 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54a.48.48 0 0 0 .48.41h3.84a.48.48 0 0 0 .48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Полоса ссылки -->
+  <section class="url-bar">
+    <button id="analyzeBtn" class="url-upload-btn" type="button">
+      <span id="analyzeBtnText" data-i18n="loadBtn">Загрузить</span>
+    </button>
+    <input
+      id="urlInput"
+      class="url-input"
+      type="url"
+      autocomplete="off"
+    />
+    <button id="pasteBtn" class="url-paste-btn" type="button" data-i18n="pasteBtn">Вставить</button>
+  </section>
+
+  <!-- Полоса уведомлений -->
+  <div id="globalNotice" class="notice hidden"></div>
+
+  <!-- Основная рабочая область -->
+  <main class="workspace">
+    <!-- ЛЕВАЯ ЧАСТЬ -->
+    <section class="left-pane">
+      <div class="player-viewport">
+        <div id="channelHub" class="channel-hub">
+          <div id="channelCatalogView" class="hub-view">
+            <div class="hub-bar">
+              <div class="hub-title">
+                <span data-i18n="channelsTitle">Сохраненные каналы</span>
+                <span id="channelsCountBadge" class="count-num">0</span>
+              </div>
+              <div class="hub-inline-add">
+                <input id="hubAddChannelInput" type="text" />
+                <button id="hubAddChannelBtn" class="btn btn-xs btn-accent" type="button" data-i18n="addBtn">Добавить</button>
+              </div>
+            </div>
+            <div id="channelsGrid" class="channels-grid"></div>
+          </div>
+
+          <div id="channelDetailView" class="hub-view hidden">
+            <div class="hub-bar">
+              <div class="hub-nav-left">
+                <button id="backToChannelsBtn" class="btn btn-xs btn-flat" type="button" data-i18n="backChannels">← Каналы</button>
+                <span id="activeChannelTitle" class="active-channel-name">—</span>
+              </div>
+              <div class="hub-tabs" role="tablist">
+                <button class="hub-tab active" type="button" data-tab="videos" data-i18n="tabVideos">Видео</button>
+                <button class="hub-tab" type="button" data-tab="shorts" data-i18n="tabShorts">Шортсы</button>
+                <button class="hub-tab" type="button" data-tab="streams" data-i18n="tabStreams">Трансляции</button>
+                <button class="hub-tab" type="button" data-tab="playlists" data-i18n="tabPlaylists">Плейлисты</button>
+              </div>
+              <button id="refreshChannelBtn" class="btn btn-xs btn-flat" type="button" title="Обновить">↻</button>
+            </div>
+
+            <div id="channelSearchBar" class="hub-search-bar">
+              <input id="channelSearchInput" type="text" />
+              <button id="channelSearchBtn" class="btn btn-xs btn-flat" type="button" data-i18n="searchBtn">Найти</button>
+              <button id="channelSearchResetBtn" class="btn btn-xs btn-flat hidden" type="button">✕</button>
+            </div>
+
+            <div id="playlistSubBar" class="hub-search-bar hidden">
+              <button id="backToPlaylistsBtn" class="btn btn-xs btn-flat" type="button" data-i18n="backPlaylists">← Плейлисты</button>
+              <span id="activePlaylistTitle" class="active-channel-name">—</span>
+              <input id="playlistFilterInput" type="text" />
+            </div>
+
+            <div id="channelItemsList" class="hub-items-list"></div>
+          </div>
+        </div>
+
+        <div id="ytPlayerHost" class="hidden"></div>
+        <video id="directVideoPlayer" class="hidden" controls playsinline></video>
+      </div>
+
+      <div class="player-strip">
+        <div class="player-strip-left">
+          <button id="openChannelsViewBtn" class="btn btn-xs btn-flat hidden" type="button" data-i18n="backToBrowserBtn">← Каналы</button>
+          <span id="playerCurrentTime" class="mono tc-live">00:00:00</span>
+          <span id="videoMetaLine" class="video-meta-line hidden">
+            <span class="sep">·</span>
+            <strong id="videoTitle">—</strong>
+            <span class="sep">·</span>
+            <span id="videoDuration" class="mono">00:00:00</span>
+          </span>
+        </div>
+
+        <div class="player-strip-right">
+          <span id="previewBadge" class="preview-badge hidden"></span>
+          <span class="hotkeys-inline" data-i18n="hotkeys">Пробел · I · O · ←/→</span>
+          <button id="switchPlayerModeBtn" class="btn btn-xs btn-flat" type="button" disabled>
+            YouTube IFrame
+          </button>
+        </div>
+      </div>
+
+      <div class="builder">
+        <div class="builder-grid-2">
+          <div class="field">
+            <label for="startInput" data-i18n="startLabel">Начало</label>
+            <div class="input-group">
+              <input id="startInput" class="mono" type="text" value="00:00:00" placeholder="HH:MM:SS" />
+              <button id="captureStartBtn" class="btn btn-flat" type="button" disabled data-i18n="fromPlayer">Из плеера</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="endInput" data-i18n="endLabel">Конец</label>
+            <div class="input-group">
+              <input id="endInput" class="mono" type="text" value="00:00:30" placeholder="HH:MM:SS" />
+              <button id="captureEndBtn" class="btn btn-flat" type="button" disabled data-i18n="fromPlayer">Из плеера</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="builder-grid-2">
+          <div class="field">
+            <label for="clipNameInput" data-i18n="fileNameLabel">Имя файла</label>
+            <input id="clipNameInput" type="text" />
+          </div>
+
+          <div class="field">
+            <label for="qualitySelect" data-i18n="qualityLabel">Качество / Формат</label>
+            <select id="qualitySelect" disabled>
+              <option value=""></option>
+            </select>
+          </div>
+        </div>
+
+        <div class="cut-row">
+          <div class="segmented" role="radiogroup">
+            <button id="modeFastBtn" class="seg-btn active" type="button" data-i18n="fastMode">Быстрый режим</button>
+            <button id="modeAccurateBtn" class="seg-btn" type="button" data-i18n="accurateMode">Точный (до секунды)</button>
+          </div>
+
+          <div class="estimate-inline mono">
+            <span id="estClipDur">00:00:30</span>
+            <span>·</span>
+            <span id="estClipSize">—</span>
+            <span>·</span>
+            <span id="estClipTime">—</span>
+          </div>
+        </div>
+
+        <p id="cutModeHint" class="cut-hint"></p>
+
+        <div class="builder-actions">
+          <button id="addClipBtn" class="btn btn-accent btn-lg" type="button" disabled data-i18n="addClip">
+            + Добавить фрагмент
+          </button>
+          <button id="downloadFullBtn" class="btn btn-flat btn-lg" type="button" disabled>
+            <span data-i18n="downloadFull">Скачать полное видео</span>
+            <span id="fullVideoEstLabel" class="mono"></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ПРАВАЯ ЧАСТЬ -->
+    <section class="right-pane">
+      <div class="pane-section">
+        <div class="section-head">
+          <div class="section-title-group">
+            <h2><span data-i18n="clipsTitle">Фрагменты</span> <span id="clipsCountBadge" class="count-num">0</span></h2>
+            <span id="clipsSummaryText" class="section-sub"></span>
+          </div>
+          <div class="section-tools">
+            <button id="toggleSelectAllBtn" class="btn btn-xs btn-flat" type="button" disabled data-i18n="selectAll">Выбрать все</button>
+            <button id="downloadSelectedBtn" class="btn btn-xs btn-flat" type="button" disabled></button>
+            <button id="downloadAllClipsBtn" class="btn btn-xs btn-accent" type="button" disabled data-i18n="downloadAll">Скачать все</button>
+          </div>
+        </div>
+
+        <div id="clipsList" class="flat-list"></div>
+      </div>
+
+      <div class="pane-section">
+        <div class="section-head">
+          <div class="section-title-group">
+            <h2 data-i18n="queueTitle">Очередь загрузок</h2>
+            <span id="queueSummaryText" class="section-sub"></span>
+          </div>
+          <div class="section-tools">
+            <button id="clearFinishedBtn" class="btn btn-xs btn-flat" type="button" data-i18n="clearFinished">Очистить завершенные</button>
+          </div>
+        </div>
+
+        <div id="overallQueueBar" class="overall-strip hidden">
+          <div class="overall-row">
+            <span id="overallStatusLabel"></span>
+            <span id="overallMetricsLabel" class="mono">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="overallProgressFill" class="progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div id="queueList" class="flat-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Модальное окно настроек с вкладками -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h2 id="settingsModalTitle" data-i18n="settingsTitle">Настройки</h2>
+        <button id="closeSettingsBtn" class="modal-close" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div class="modal-tabs">
+        <button class="modal-tab active" type="button" data-mtab="general" data-i18n="tabGeneral">Основные</button>
+        <button class="modal-tab" type="button" data-mtab="channels" data-i18n="tabChannels">Каналы</button>
+      </div>
+
+      <!-- Вкладка 1: Основные настройки -->
+      <div id="modalTabGeneral" class="modal-body">
+        <div class="field">
+          <label for="downloadDirInput" data-i18n="saveFolder">Папка сохранения</label>
+          <div class="input-group">
+            <input id="downloadDirInput" type="text" />
+            <button id="browseDirBtn" class="btn btn-flat" type="button" data-i18n="browse">Обзор</button>
+            <button id="useAppDirBtn" class="btn btn-flat" type="button" data-i18n="appFolderBtn">В папку программы</button>
+            <button id="openSaveDirBtn" class="btn btn-flat" type="button" data-i18n="open">Открыть</button>
+          </div>
+        </div>
+
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;">
+          <input id="organizeFoldersCheck" type="checkbox" checked />
+          <span data-i18n="organizeFoldersLabel">Сортировать по папкам: Канал / Видео / Фрагменты</span>
+        </label>
+
+        <div class="field">
+          <label for="ffmpegDirInput" data-i18n="ffmpegFolder">Папка с ffmpeg.exe (опционально, иначе берется встроенный)</label>
+          <input id="ffmpegDirInput" type="text" />
+        </div>
+
+        <div class="modal-grid-2">
+          <div class="field">
+            <label for="maxWorkersSelect" data-i18n="threadsLabel">Потоки скачивания</label>
+            <select id="maxWorkersSelect">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label data-i18n="avgSpeedLabel">Средняя скорость (прогноз)</label>
+            <div class="speed-box">
+              <span id="savedSpeedLabel" class="mono">8.0 MB/s</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-grid-2">
+          <div class="field">
+            <label for="languageSelect" data-i18n="languageLabel">Язык интерфейса</label>
+            <select id="languageSelect">
+              <option value="ru">Русский</option>
+              <option value="en">English</option>
+              <option value="pl">Polski</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="themeSelect" data-i18n="themeLabel">Палитра оформления</label>
+            <select id="themeSelect">
+              <option value="steel" data-i18n="themeSteel">Холодная сталь</option>
+              <option value="warm" data-i18n="themeWarm">Тёплый графит</option>
+              <option value="light" data-i18n="themeLight">Светлая тема</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label data-i18n="ytdlpCoreLabel">Ядро загрузчика (yt-dlp)</label>
+          <div class="input-group" style="align-items:center;">
+            <div class="speed-box" style="flex:1;">
+              <span id="ytdlpVersionLabel" class="mono">—</span>
+            </div>
+            <button id="updateYtdlpBtn" class="btn btn-flat" type="button" data-i18n="updateYtdlpBtn">Обновить yt-dlp</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Вкладка 2: Управление сохраненными каналами -->
+      <div id="modalTabChannels" class="modal-body hidden">
+        <div class="field">
+          <label for="modalAddChannelInput" data-i18n="addChannelLabel">Добавить канал (@имя, ссылка на канал или на любое его видео)</label>
+          <div class="input-group">
+            <input id="modalAddChannelInput" type="text" />
+            <button id="modalAddChannelBtn" class="btn btn-accent" type="button" data-i18n="addBtn">Добавить</button>
+          </div>
+        </div>
+
+        <div id="modalChannelsList" class="modal-channels-list"></div>
+      </div>
+
+      <div class="modal-foot">
+        <button id="cancelSettingsBtn" class="btn btn-flat" type="button" data-i18n="cancel">Отмена</button>
+        <button id="saveSettingsBtn" class="btn btn-accent" type="button" data-i18n="save">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

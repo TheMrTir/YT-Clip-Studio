@@ -1,0 +1,25 @@
+# Виртуальное окружение и кэш Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Личные настройки, подписки и скачанные видео
+config.json
+channels.json
+downloads/
+
+# Генерируемые файлы запуска и логи
+app_icon.ico
+desktop_error.log
+*.log
+
+# Временные файлы нарезки FFmpeg / yt-dlp
+*.part
+*.ytdl
+.tmp_*
+
+# Системные файлы Windows
+Thumbs.db
+desktop.ini
